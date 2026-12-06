@@ -494,6 +494,9 @@ jobs:
           [ ! -f "$base/mirror2/README.md" ] || { echo "FAIL: dashboard written on a public mirror"; exit 1; }
           echo "PASS: public mirror synced without any repo-names README"
 
+      - name: Merged dashboard (DASHBOARD_MODE=merge)
+        run: bash tests/dashboard-merge.sh
+
       - name: Discovery accepts SSH, HTTPS, git:// clone forms for configured org
         run: |
           # Regression test: a repo cloned via HTTPS from the same org must be
