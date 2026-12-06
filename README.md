@@ -73,6 +73,7 @@ greens --status           # show config and sync status
 greens --setup            # reconfigure
 greens --resync           # wipe and re-sync from scratch
 greens --privacy-migrate  # rewrite mirror history (upgrade from <= 1.8.1)
+greens --dashboard-clear  # forget the repos recorded for a merged dashboard
 greens --reset            # remove everything
 ```
 
@@ -177,6 +178,8 @@ Set `GITHUB_USERNAME` and authenticate `gh` CLI to enable API features.
 | `COPY_MESSAGES_ACK` | No | `0` | Written by setup when you type the `COPY_MESSAGES` confirmation; sync refuses `COPY_MESSAGES=1` without it |
 | `FORCE` | No | `0` | Set to `1` to bypass daily limit (does not bypass the privacy gate) |
 | `LOCAL_ONLY` | No | `0` | Set to `1` to read local clones only. Same as `greens --local`. Origin URLs must still match `REMOTE_PREFIX`, but they are not fetched. |
+| `DASHBOARD_MODE` | No | `replace` | `merge` combines every config that feeds this mirror into one dashboard README (see FAQ) |
+| `DASHBOARD_SOURCE` | No | config file name | Name of this config's slot in a merged dashboard; set it so renaming the config file cannot create a duplicate slot |
 
 </details>
 
@@ -196,6 +199,27 @@ Works with both SSH and HTTPS repo access.
 </details>
 
 ## FAQ
+
+<details>
+<summary>Several configs feed one mirror. Can the dashboard show all of them?</summary>
+
+Yes. By default every run writes the dashboard README from its own repositories, so the config that ran last wins. Add these lines to **each** config that feeds the mirror:
+
+```bash
+DASHBOARD_MODE="merge"
+DASHBOARD_SOURCE="work"     # any short name, one per config
+```
+
+Each run then records its repositories in a private store inside the mirror's `.git` directory (never committed or pushed), and the README is built from the union of every config's store. A commit that two configs both see is counted once. Nothing else changes: commits, the privacy gate and the neutral `greens-status` identity behave as before, and a mirror that is not verified private still gets no README and no store. It works with `LOCAL_ONLY` too.
+
+- `DASHBOARD_SOURCE` names a config's slot; it defaults to the config file's name. Set it explicitly if the file might be renamed.
+- `greens --status` lists the configs recorded for the mirror.
+- `greens --dashboard-clear` forgets everything recorded (mirror commits and squares are untouched); the next sync of each merge-mode config adds its repositories back.
+- The store lives in the local mirror clone, so a fresh clone or `--resync` starts empty until each config has synced once.
+
+Repositories appear by basename, with one count per commit.
+
+</details>
 
 <details>
 <summary>Is any code exposed?</summary>
